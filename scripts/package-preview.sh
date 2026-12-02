@@ -9,6 +9,12 @@ output_dir="$(cd "$output_dir" && pwd)"
 derived_data="${JUSTSAYIT_DERIVED_DATA_PATH:-$project_dir/DerivedData}"
 
 cd "$project_dir"
+source_revision="$(git rev-parse HEAD)"
+if ! git diff --quiet "$source_revision" --; then
+    echo "Commit tracked source changes before packaging a preview." >&2
+    exit 1
+fi
+
 xcodebuild -project Fluid.xcodeproj -scheme Fluid -configuration Release \
     -destination 'platform=macOS,arch=arm64' -derivedDataPath "$derived_data" \
     ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
@@ -48,8 +54,7 @@ for library in "$frameworks"/*.dylib; do
     fi
 done
 cp LICENSE "$app/Contents/Resources/JustSayIt-LICENSE.txt"
-source_revision="$(git rev-parse HEAD)"
-printf 'Source: https://github.com/kierantrestain/Justsayit/tree/%s\nUpstream: https://github.com/altic-dev/FluidVoice\n' \
+printf 'Repository source snapshot: Just-Say-It-source.tar.gz beside this app in the preview ZIP.\nRevision: %s\nUpstream: https://github.com/altic-dev/FluidVoice\n' \
     "$source_revision" > "$app/Contents/Resources/JustSayIt-SOURCE.txt"
 codesign --force --sign - "$helper"
 codesign --force --sign - --entitlements Fluid.entitlements "$app"
@@ -62,8 +67,13 @@ test "$(lipo -archs "$app/Contents/MacOS/Just Say It")" = arm64
 archive="$output_dir/Just-Say-It-macOS-arm64.zip"
 # Leave Finder metadata out so the extracted app retains its verifiable signature.
 staged_archive="$staging/Just-Say-It-macOS-arm64.zip"
-ditto -c -k --keepParent --norsrc --noextattr "$app" "$staged_archive"
+mkdir "$staging/package"
+ditto "$app" "$staging/package/Just Say It.app"
+git archive --format=tar.gz --prefix=Just-Say-It-source/ \
+    -o "$staging/package/Just-Say-It-source.tar.gz" "$source_revision"
+ditto -c -k --norsrc --noextattr "$staging/package" "$staged_archive"
 ditto -x -k "$staged_archive" "$staging/unpacked"
 codesign --verify --deep --strict "$staging/unpacked/Just Say It.app"
+cmp "$staging/package/Just-Say-It-source.tar.gz" "$staging/unpacked/Just-Say-It-source.tar.gz"
 mv -f "$staged_archive" "$archive"
 printf '%s\n' "$archive"
