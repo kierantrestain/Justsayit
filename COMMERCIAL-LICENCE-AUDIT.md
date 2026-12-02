@@ -19,6 +19,8 @@
 
 Engineering must establish exact buildable source and bundled notices for the CTranscribe v0.1.2 XCFramework, its bundled libraries and other shipped Swift/native components, and verify model/asset rights. Verify all source and required build/install materials can be obtained by recipients, then test the package and any applicable installation information on macOS.
 
+[Swift CycloneDX lockfile inventory](sbom.swift-lock.cdx.json) records 38 Swift pins and the separately downloaded CTranscribe XCFramework. The final binary link set and bundled assets require release reconciliation.
+
 ## Pinned Swift licence evidence
 
 This table records licence texts retrievable at each exact Swift pin. Bundled notices, embedded dependencies and binary source closure require separate verification.
